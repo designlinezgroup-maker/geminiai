@@ -1,0 +1,38 @@
+name: Run on Push
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  on-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Google GenAI SDK
+        run: pip install google-genai
+
+      - name: Process push with Gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          COMMIT_SHA: ${{ github.sha }}
+          REPO_NAME: ${{ github.repository }}
+        run: |
+          python -c "
+          import os
+          from google import genai
+
+          client = genai.Client()
+          response = client.models.generate_content(
+              model='gemini-2.5-flash',
+              contents=f'Summarize key checks for push {os.environ[\"COMMIT_SHA\"]} in {os.environ[\"REPO_NAME\"]}.'
+          )
+          print(response.text)
+          "
